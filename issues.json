@@ -43,7 +43,7 @@
     "id": 4,
     "title": "bugss",
     "description": "b",
-    "status": "Open",
+    "status": "In Progress",
     "createdBy": "dipanshu",
     "createdAt": "2025-10-08T06:56:43.318Z",
     "comments": [
@@ -52,6 +52,8 @@
         "text": "resloving",
         "createdAt": "2025-10-08T06:57:10.411Z"
       }
-    ]
+    ],
+    "updatedAt": "2025-10-08T07:01:11.050Z",
+    "updatedBy": "dipanshu"
   }
 ]
