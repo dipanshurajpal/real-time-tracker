@@ -39,5 +39,14 @@
     "createdBy": "dipanshu",
     "createdAt": "2025-10-08T06:34:19.944Z",
     "comments": []
+  },
+  {
+    "id": 3,
+    "title": "bug",
+    "description": "bug issue",
+    "status": "Open",
+    "createdBy": "salwan",
+    "createdAt": "2025-10-08T06:34:47.709Z",
+    "comments": []
   }
 ]
