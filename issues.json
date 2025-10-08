@@ -3,7 +3,7 @@
     "id": 1,
     "title": "issues",
     "description": "there is  a issue",
-    "status": "Open",
+    "status": "Closed",
     "createdBy": "dipanshu",
     "createdAt": "2025-10-08T06:17:59.656Z",
     "comments": [
@@ -23,7 +23,7 @@
         "createdAt": "2025-10-08T06:33:13.819Z"
       }
     ],
-    "updatedAt": "2025-10-08T06:33:34.919Z",
+    "updatedAt": "2025-10-08T06:33:39.921Z",
     "updatedBy": "Unknown"
   }
 ]
