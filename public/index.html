@@ -1,0 +1,173 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Real-Time Issue Tracker</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, Arial; margin: 20px; max-width: 1000px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #f4f4f4; }
+    .form-row { display:flex; gap:8px; margin-bottom:8px; }
+    .form-row input, .form-row textarea { flex:1; padding:6px; }
+    .btn { padding:8px 12px; cursor:pointer; }
+    .comment { margin-top:6px; padding:6px; border:1px solid #eee; background: #fafafa; }
+  </style>
+</head>
+<body>
+  <h1>Real-Time Issue Tracker</h1>
+
+  <section id="create">
+    <h3>Create Issue</h3>
+    <div class="form-row">
+      <input id="new-title" placeholder="Title" />
+      <input id="new-createdby" placeholder="Your name" style="max-width:180px"/>
+    </div>
+    <div class="form-row">
+      <textarea id="new-desc" placeholder="Description" rows="2"></textarea>
+      <button id="create-btn" class="btn">Create</button>
+    </div>
+  </section>
+
+  <section id="issues">
+    <h3>Issues</h3>
+    <table id="issues-table">
+      <thead>
+        <tr><th>ID</th><th>Title</th><th>Status</th><th>CreatedBy</th><th>Comments</th><th>Actions</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <script>
+    const API_ROOT = '/api';
+    const tableBody = document.querySelector('#issues-table tbody');
+
+    async function fetchIssues() {
+      const res = await fetch(API_ROOT + '/issues');
+      const list = await res.json();
+      renderIssues(list);
+    }
+
+    function renderIssues(issues) {
+      // sort by id desc
+      issues = (issues || []).slice().sort((a,b)=>b.id-a.id);
+      tableBody.innerHTML = '';
+      for (const issue of issues) {
+        const tr = document.createElement('tr');
+
+        const commentsHtml = (issue.comments || []).map(c => 
+          `<div class="comment"><strong>${escapeHtml(c.author)}</strong> (${new Date(c.createdAt).toLocaleString()}):<div>${escapeHtml(c.text)}</div></div>`
+        ).join('');
+
+        tr.innerHTML = `
+          <td>${issue.id}</td>
+          <td>
+            <strong>${escapeHtml(issue.title)}</strong>
+            <div style="font-size:0.9em;color:#666">${escapeHtml(issue.description || '')}</div>
+          </td>
+          <td>${escapeHtml(issue.status)}</td>
+          <td>${escapeHtml(issue.createdBy || '')}</td>
+          <td>${commentsHtml}</td>
+          <td>
+            <div style="display:flex;gap:6px;flex-direction:column;">
+              <select data-id="${issue.id}" class="status-select">
+                <option ${issue.status==='Open'?'selected':''}>Open</option>
+                <option ${issue.status==='In Progress'?'selected':''}>In Progress</option>
+                <option ${issue.status==='Closed'?'selected':''}>Closed</option>
+              </select>
+              <div style="display:flex;gap:6px;">
+                <input placeholder="Your name" data-id="${issue.id}" class="comment-author" style="width:90px"/>
+                <input placeholder="Comment" data-id="${issue.id}" class="comment-text"/>
+                <button data-id="${issue.id}" class="btn add-comment">Add</button>
+              </div>
+            </div>
+          </td>
+        `;
+
+        tableBody.appendChild(tr);
+      }
+
+      // attach listeners
+      document.querySelectorAll('.status-select').forEach(s => {
+        s.onchange = async (e) => {
+          const id = e.target.dataset.id;
+          const status = e.target.value;
+          const updatedBy = prompt('Your name (for commit message):') || 'Unknown';
+          await fetch(`${API_ROOT}/issues/${id}`, {
+            method: 'PUT',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ status, updatedBy })
+          });
+          // optimistic UI not necessary; WS will update
+        };
+      });
+      document.querySelectorAll('.add-comment').forEach(btn => {
+        btn.onclick = async (e) => {
+          const id = btn.dataset.id;
+          const row = btn.closest('tr');
+          const author = row.querySelector('.comment-author').value || prompt('Your name:') || 'Unknown';
+          const text  = row.querySelector('.comment-text').value;
+          if (!text) return alert('Comment empty');
+          await fetch(`${API_ROOT}/issues/${id}/comments`, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ author, text })
+          });
+          row.querySelector('.comment-text').value = '';
+        };
+      });
+    }
+
+    // escape helper
+    function escapeHtml(s) {
+      if (!s && s !== 0) return '';
+      return String(s)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'",'&#39;');
+    }
+
+    // WebSocket for live updates
+    let protocol = (location.protocol === 'https:') ? 'wss:' : 'ws:';
+    const ws = new WebSocket(protocol + '//' + location.host);
+    ws.addEventListener('open', () => console.log('WS open'));
+    ws.addEventListener('message', (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'initial') {
+          renderIssues(msg.issues || []);
+        } else if (msg.type === 'issue_created' || msg.type === 'issue_updated' || msg.type === 'comment_added') {
+          // fetch latest list — simple approach keeps frontend logic small
+          fetchIssues();
+        }
+      } catch (e) {
+        console.error('ws msg parse err', e);
+      }
+    });
+    ws.addEventListener('close', () => console.warn('WS closed'));
+
+    // Create issue handler
+    document.getElementById('create-btn').onclick = async () => {
+      const title = document.getElementById('new-title').value.trim();
+      const desc  = document.getElementById('new-desc').value.trim();
+      const createdBy = document.getElementById('new-createdby').value.trim() || 'Unknown';
+      if (!title) return alert('Title required');
+      await fetch(API_ROOT + '/issues', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ title, description: desc, createdBy })
+      });
+      // clear inputs (WS will re-render)
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-desc').value = '';
+    };
+
+    // initial load
+    fetchIssues();
+  </script>
+</body>
+</html>
