@@ -6,6 +6,12 @@
     "status": "Open",
     "createdBy": "dipanshu",
     "createdAt": "2025-10-08T06:17:59.656Z",
-    "comments": []
+    "comments": [
+      {
+        "author": "dip",
+        "text": "hello",
+        "createdAt": "2025-10-08T06:18:30.835Z"
+      }
+    ]
   }
 ]
