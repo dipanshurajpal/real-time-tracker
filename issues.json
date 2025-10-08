@@ -3,7 +3,7 @@
     "id": 1,
     "title": "issues",
     "description": "there is  a issue",
-    "status": "Closed",
+    "status": "Open",
     "createdBy": "dipanshu",
     "createdAt": "2025-10-08T06:17:59.656Z",
     "comments": [
@@ -13,22 +13,12 @@
         "createdAt": "2025-10-08T06:18:30.835Z"
       },
       {
-        "author": "salwan",
-        "text": "hi",
-        "createdAt": "2025-10-08T06:32:58.314Z"
-      },
-      {
-        "author": "salwan",
-        "text": "hi",
-        "createdAt": "2025-10-08T06:33:13.819Z"
-      },
-      {
         "author": "salwann",
         "text": "hii",
         "createdAt": "2025-10-08T06:33:56.410Z"
       }
     ],
-    "updatedAt": "2025-10-08T06:33:39.921Z",
+    "updatedAt": "2025-10-08T06:38:37.169Z",
     "updatedBy": "Unknown"
   },
   {
